@@ -2,6 +2,7 @@ import {
   format,
   formatDistanceToNow,
   addDays,
+  differenceInCalendarDays,
   differenceInDays,
   isAfter,
   isBefore,
@@ -32,6 +33,31 @@ export function calculateEndDate(startDate: string | Date, durationDays: number)
   // Example: 1-day pass starting Mar 16 → expires Mar 16 (same day).
   //          30-day plan starting Mar 16 → expires Apr 14.
   return addDays(d, Math.max(0, durationDays - 1));
+}
+
+const GYM_TIME_ZONE = "America/Bogota";
+
+/**
+ * Medianoche del día actual en el gimnasio. El servidor corre en UTC: desde las
+ * 7 p. m. de Colombia, `new Date()` allá ya es mañana.
+ */
+export function todayInGym(now: Date = new Date()): Date {
+  return parseISO(new Intl.DateTimeFormat("en-CA", { timeZone: GYM_TIME_ZONE }).format(now));
+}
+
+/** Vencimiento tras descongelar: se devuelve un día por cada día calendario congelado. */
+export function calculateUnfrozenEndDate(
+  endDate: string,
+  frozenAt: string,
+  now: Date = new Date()
+): Date {
+  // parseISO y no new Date(): una fecha sin hora se leería en UTC, un día antes.
+  return addDays(parseISO(endDate), Math.max(0, differenceInCalendarDays(now, parseISO(frozenAt))));
+}
+
+/** Último instante del día elegido, para vencimientos que incluyen ese día. */
+export function endOfDayISO(date: string): string {
+  return endOfDay(parseISO(date)).toISOString();
 }
 
 export function daysUntilExpiration(endDate: string | Date): number {

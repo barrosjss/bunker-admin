@@ -59,6 +59,7 @@ export function PaymentModal({
   const [appliedCoupon, setAppliedCoupon] = useState<DiscountCoupon | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [couponLoading, setCouponLoading] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
     register,
@@ -189,9 +190,13 @@ export function PaymentModal({
   };
 
   const handleCreateMembership = async (data: PaymentFormData) => {
+    setSubmitError(null);
     try {
       const plan = plans.find((p) => p.id === data.plan_id);
-      if (!plan) return;
+      if (!plan) {
+        setSubmitError("Ese plan ya no está disponible. Selecciona otro.");
+        return;
+      }
 
       const membershipData: MembershipInsert = {
         member_id: data.member_id,
@@ -214,6 +219,7 @@ export function PaymentModal({
       onClose();
     } catch (err) {
       console.error("Error creating membership:", err);
+      setSubmitError("No se pudo registrar el pago. La membresía anterior sigue igual; intenta de nuevo.");
     }
   };
 
@@ -229,6 +235,7 @@ export function PaymentModal({
       onClose={() => {
         reset();
         resetCouponState();
+        setSubmitError(null);
         onClose();
       }}
       title="Registrar pago de membresía"
@@ -372,6 +379,12 @@ export function PaymentModal({
           {...register("notes")}
         />
 
+        {submitError && (
+          <p role="alert" className="rounded-lg border border-danger/20 bg-danger/10 p-3 text-sm text-danger">
+            {submitError}
+          </p>
+        )}
+
         <ModalFooter>
           <Button
             type="button"
@@ -379,6 +392,7 @@ export function PaymentModal({
             onClick={() => {
               reset();
               resetCouponState();
+              setSubmitError(null);
               onClose();
             }}
           >

@@ -1,5 +1,6 @@
 import { differenceInDays, parseISO, startOfDay } from "date-fns";
 import type { MembershipWithPlan } from "@/lib/supabase/types/database";
+import { todayInGym } from "@/lib/utils/dates";
 
 export type MembershipStatusKey = "none" | "active" | "expiring" | "expired" | "frozen" | "retired";
 
@@ -27,7 +28,7 @@ export function getMembershipStatus(
     return { status: "frozen", label: "Congelada", variant: "info", diffDays: null };
   }
 
-  const today = startOfDay(new Date());
+  const today = todayInGym();
   const endDate = startOfDay(parseISO(membership.end_date));
   const diffDays = differenceInDays(endDate, today);
 

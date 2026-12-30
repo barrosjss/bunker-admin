@@ -23,7 +23,7 @@ import { usePersonalTraining } from "@/hooks/usePersonalTraining";
 import { usePhysicalEvaluations } from "@/hooks/usePhysicalEvaluations";
 import { getServiceStatus } from "@/lib/utils/serviceStatus";
 import { calculateBodyFat, formatPercentage } from "@/lib/utils/anthropometry";
-import { formatDate } from "@/lib/utils/dates";
+import { formatDate, todayInGym } from "@/lib/utils/dates";
 import { formatCurrency } from "@/lib/utils/formatting";
 
 export default function TrainerDashboardPage() {
@@ -34,7 +34,7 @@ export default function TrainerDashboardPage() {
   const { clients, subscriptions } = usePersonalTraining();
   const { evaluations } = usePhysicalEvaluations();
 
-  const today = format(new Date(), "EEEE, d 'de' MMMM yyyy", { locale: es });
+  const today = format(todayInGym(), "EEEE, d 'de' MMMM yyyy", { locale: es });
   const activeMembers = members.filter((m) => m.status === "active").length;
 
   const rows = useMemo(

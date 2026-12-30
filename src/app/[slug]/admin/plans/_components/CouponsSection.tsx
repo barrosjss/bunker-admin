@@ -9,6 +9,7 @@ import {
   Button, Input, Modal, ModalFooter, EmptyState, Spinner, Badge,
 } from "@/components/ui";
 import { useCoupons } from "@/hooks/useCoupons";
+import { endOfDayISO } from "@/lib/utils/dates";
 import { formatCurrency } from "@/lib/utils/formatting";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
@@ -296,7 +297,7 @@ export function CouponsSection({ slug }: { slug: string }) {
       discount_value: data.discount_value,
       min_amount: data.min_amount ?? 0,
       max_uses: data.max_uses ?? null,
-      expires_at: data.expires_at ? new Date(data.expires_at).toISOString() : null,
+      expires_at: data.expires_at ? endOfDayISO(data.expires_at) : null,
       is_active: data.is_active,
     };
 

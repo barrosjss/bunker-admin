@@ -8,6 +8,7 @@ import { Header } from "@/components/layout";
 import { Button, Card, Spinner } from "@/components/ui";
 import { Dumbbell, Calendar, Plus, TrendingUp } from "lucide-react";
 import { format, startOfMonth, endOfMonth } from "date-fns";
+import { todayInGym } from "@/lib/utils/dates";
 import { es } from "date-fns/locale";
 import { useParams } from "next/navigation";
 
@@ -29,7 +30,7 @@ export default function PartnerDashboardPage() {
   );
   const recentSessions = sessions.slice(0, 5);
 
-  const todayFormatted = format(new Date(), "EEEE, d 'de' MMMM yyyy", { locale: es });
+  const todayFormatted = format(todayInGym(), "EEEE, d 'de' MMMM yyyy", { locale: es });
 
   if (loadingProfile) {
     return (

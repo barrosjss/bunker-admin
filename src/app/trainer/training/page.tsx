@@ -32,6 +32,7 @@ import {
   subWeeks,
   subMonths,
 } from "date-fns";
+import { todayInGym } from "@/lib/utils/dates";
 import { es } from "date-fns/locale";
 import { Exercise, SessionExerciseInsert } from "@/lib/supabase/types/database";
 
@@ -44,7 +45,7 @@ export default function TrainerTrainingPage() {
 
   // Filter State
   const [viewMode, setViewMode] = useState<ViewMode>("daily");
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(todayInGym);
   const [searchQuery, setSearchQuery] = useState("");
 
   // Derived Date Ranges
@@ -93,7 +94,7 @@ export default function TrainerTrainingPage() {
 
   // Use assigned members if available, otherwise fallback to all members
   const sessionMembers = trainerMembers.length > 0 ? trainerMembers : allMembers;
-  const isToday = format(currentDate, "yyyy-MM-dd") === format(new Date(), "yyyy-MM-dd");
+  const isToday = format(currentDate, "yyyy-MM-dd") === format(todayInGym(), "yyyy-MM-dd");
 
   // Client-side filtering by Member Name
   const filteredSessions = filteredSessionsRaw.filter((session) => {

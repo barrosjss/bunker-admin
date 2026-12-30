@@ -1,5 +1,6 @@
 "use client";
 
+import { parseISO } from "date-fns";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useMember } from "@/hooks/useMembers";
@@ -26,7 +27,7 @@ export default function TrainerMemberTrainingHistoryPage() {
     0
   );
   const thisMonthSessions = sessions.filter((s) => {
-    const sessionDate = new Date(s.date);
+    const sessionDate = parseISO(s.date);
     const now = new Date();
     return (
       sessionDate.getMonth() === now.getMonth() &&

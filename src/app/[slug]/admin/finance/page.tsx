@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { format, startOfDay, startOfMonth, endOfMonth, subDays } from "date-fns";
+import { todayInGym } from "@/lib/utils/dates";
 import { es } from "date-fns/locale";
 import { Banknote, CreditCard, ArrowLeftRight, TrendingUp, Pencil, Trash2, Search } from "lucide-react";
 import { Button, Input, EmptyState, Spinner, Select, Modal, ModalFooter } from "@/components/ui";
@@ -331,7 +332,7 @@ export default function AdminFinancePage() {
 
   const groupKeys = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
   const totalIngresos = filteredMovements.reduce((sum, m) => sum + (m.amount_paid ?? 0), 0);
-  const today = format(new Date(), "d 'de' MMMM yyyy", { locale: es });
+  const today = format(todayInGym(), "d 'de' MMMM yyyy", { locale: es });
 
   return (
     <div className="p-4 sm:p-6">

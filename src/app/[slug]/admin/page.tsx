@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Users, CreditCard, AlertTriangle, XCircle, Phone, MessageCircle } from "lucide-react";
 import { Card } from "@/components/ui";
-import { format, parseISO, startOfDay } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
+import { todayInGym } from "@/lib/utils/dates";
 import { findCurrentMembership, getMemberStatus } from "@/lib/utils/membershipStatus";
 
 interface Props {
@@ -70,10 +71,8 @@ export default async function AdminDashboardPage({ params }: Props) {
   const uniqueOverdue = toSortedRows("expired");
   const uniqueExpiring = toSortedRows("expiring");
 
-  const todayLabel = format(new Date(), "EEEE, d 'de' MMMM yyyy", { locale: es });
+  const todayLabel = format(todayInGym(), "EEEE, d 'de' MMMM yyyy", { locale: es });
   const base = `/${slug}/admin`;
-
-  const todayDate = startOfDay(new Date());
 
   return (
     <div className="p-4 sm:p-6">
@@ -143,7 +142,6 @@ export default async function AdminDashboardPage({ params }: Props) {
           <div className="space-y-2">
             {uniqueOverdue.map(({ member, ...row }) => {
               const endDate = parseISO(row.endDate);
-              const diffDays = Math.floor((endDate.getTime() - todayDate.getTime()) / 86400000);
               const phone = member.phone?.replace(/\D/g, "");
               const phoneForWA = phone && phone.length === 10 ? "57" + phone : phone;
               const waMsg = encodeURIComponent(
@@ -154,7 +152,7 @@ export default async function AdminDashboardPage({ params }: Props) {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-text-primary text-sm truncate">{member.name}</p>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                      <DaysChip days={diffDays} />
+                      <DaysChip days={row.ms.diffDays ?? 0} />
                       {member.phone && (
                         <span className="text-xs text-text-secondary flex items-center gap-1">
                           <Phone className="h-3 w-3" />{member.phone}
@@ -198,7 +196,6 @@ export default async function AdminDashboardPage({ params }: Props) {
           <div className="space-y-2">
             {uniqueExpiring.map(({ member, ...row }) => {
               const endDate = parseISO(row.endDate);
-              const diffDays = Math.floor((endDate.getTime() - todayDate.getTime()) / 86400000);
               const phone = member.phone?.replace(/\D/g, "");
               const phoneForWA = phone && phone.length === 10 ? "57" + phone : phone;
               const waMsg = encodeURIComponent(
@@ -209,7 +206,7 @@ export default async function AdminDashboardPage({ params }: Props) {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-text-primary text-sm truncate">{member.name}</p>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                      <DaysChip days={diffDays} />
+                      <DaysChip days={row.ms.diffDays ?? 0} />
                       {member.phone && (
                         <span className="text-xs text-text-secondary flex items-center gap-1">
                           <Phone className="h-3 w-3" />{member.phone}

@@ -84,13 +84,19 @@ export function EditMembershipModal({
     }
   }, [isOpen, membership, reset]);
 
+  // Solo se recalcula si cambia el plan o el inicio: el vencimiento guardado
+  // puede incluir días devueltos al descongelar.
+  const resolveEndDate = (planId: string, start: string, durationDays?: number) => {
+    const unchanged = planId === membership?.plan_id && start === membership?.start_date;
+    if (unchanged || !durationDays || !start) return membership?.end_date ?? null;
+    return format(calculateEndDate(start, durationDays), "yyyy-MM-dd");
+  };
+
   const selectedPlanId = watch("plan_id");
   const startDate = watch("start_date");
 
   const selectedPlan = plans.find((p) => p.id === selectedPlanId);
-  const endDate = selectedPlan
-    ? format(calculateEndDate(startDate, selectedPlan.duration_days), "yyyy-MM-dd")
-    : membership?.end_date ?? null;
+  const endDate = resolveEndDate(selectedPlanId, startDate, selectedPlan?.duration_days);
 
   const handlePlanChange = (planId: string) => {
     const plan = plans.find((p) => p.id === planId);
@@ -116,9 +122,8 @@ export function EditMembershipModal({
     await updateMembership(membership.id, {
       plan_id: data.plan_id,
       start_date: data.start_date,
-      end_date: plan
-        ? format(calculateEndDate(data.start_date, plan.duration_days), "yyyy-MM-dd")
-        : membership.end_date,
+      end_date:
+        resolveEndDate(data.plan_id, data.start_date, plan?.duration_days) ?? membership.end_date,
       amount_paid: data.amount_paid,
       payment_method: data.payment_method,
       notes: data.notes || null,

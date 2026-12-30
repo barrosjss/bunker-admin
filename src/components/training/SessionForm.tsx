@@ -12,6 +12,7 @@ import {
   Card,
   Checkbox,
 } from "@/components/ui";
+import { getDateString } from "@/lib/utils/dates";
 import { ChevronLeft, Trash2, Dumbbell, Flame, RotateCcw } from "lucide-react";
 import { Member, Exercise, SessionExerciseInsert } from "@/lib/supabase/types/database";
 
@@ -79,7 +80,7 @@ export function SessionForm({
     resolver: zodResolver(sessionSchema) as Resolver<SessionFormData>,
     defaultValues: {
       member_id: defaultMemberId || "",
-      date: new Date().toISOString().split("T")[0],
+      date: getDateString(),
       notes: "",
       exercises: selectedExercises.map((ex) => ({
         exercise_id: ex.id,

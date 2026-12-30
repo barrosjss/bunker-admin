@@ -33,6 +33,7 @@ import {
   subWeeks,
   subMonths,
 } from "date-fns";
+import { todayInGym } from "@/lib/utils/dates";
 import { es } from "date-fns/locale";
 import { Exercise, SessionExerciseInsert, TrainingSessionInsert } from "@/lib/supabase/types/database";
 import { createClient } from "@/lib/supabase/client";
@@ -47,7 +48,7 @@ export default function PartnerTrainingPage() {
   const { memberId, loading: loadingProfile } = usePartnerMemberId();
 
   const [viewMode, setViewMode] = useState<ViewMode>("monthly");
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(todayInGym);
   const [modalStep, setModalStep] = useState<ModalStep>("closed");
   const [selectedExercises, setSelectedExercises] = useState<Exercise[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);

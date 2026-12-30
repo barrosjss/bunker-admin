@@ -9,7 +9,8 @@ import {
   MembershipPlan,
   MembershipWithPlan,
 } from "@/lib/supabase/types/database";
-import { addDays, format, differenceInDays } from "date-fns";
+import { addDays, format } from "date-fns";
+import { calculateUnfrozenEndDate } from "@/lib/utils/dates";
 
 export type ClosedMembership = Pick<Membership, "id" | "status">;
 
@@ -54,15 +55,8 @@ export function useMemberships() {
   }, [fetchMemberships]);
 
   const createMembership = async (membershipData: MembershipInsert) => {
-    // Cancelar cualquier membresía activa previa del mismo miembro
-    const { error: cancelError } = await supabase
-      .from("memberships")
-      .update({ status: "cancelled" })
-      .eq("member_id", membershipData.member_id!)
-      .eq("status", "active");
-
-    if (cancelError) throw cancelError;
-
+    // Primero el pago nuevo y después cerrar lo anterior: si el pago falla, el
+    // miembro conserva su membresía tal como estaba.
     const { data, error } = await supabase
       .from("memberships")
       .insert(membershipData)
@@ -70,6 +64,17 @@ export function useMemberships() {
       .single();
 
     if (error) throw error;
+
+    const { error: cancelError } = await supabase
+      .from("memberships")
+      .update({ status: "cancelled" })
+      .eq("member_id", membershipData.member_id)
+      .eq("status", "active")
+      .neq("id", data.id);
+
+    // El pago ya quedó registrado: lanzar aquí invitaría a cobrarlo dos veces.
+    if (cancelError) console.error("No se pudo cerrar la membresía anterior", cancelError);
+
     await fetchMemberships();
     return data;
   };
@@ -174,11 +179,7 @@ export function useMemberships() {
     if (fetchError) throw fetchError;
     if (!membership || !membership.frozen_at) throw new Error("Membresía no está congelada");
 
-    const frozenAt = new Date(membership.frozen_at);
-    const now = new Date();
-    const daysFrozen = Math.max(0, differenceInDays(now, frozenAt));
-
-    const newEndDate = addDays(new Date(membership.end_date), daysFrozen);
+    const newEndDate = calculateUnfrozenEndDate(membership.end_date, membership.frozen_at);
 
     const { error: updateError } = await supabase
       .from("memberships")
