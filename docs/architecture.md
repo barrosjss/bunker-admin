@@ -99,6 +99,15 @@ physical_evaluations    → pliegues cutáneos, peso y estatura. IMC y % de gras
                           calculan en la app, no se guardan.
 ```
 
+## Estado del miembro
+
+Se deriva del historial de `memberships` en `lib/utils/membershipStatus.ts`; no se guarda.
+La mora es una membresía `active` con `end_date` pasada, no una deuda registrada.
+
+**Retirado**: tuvo membresía y hoy no tiene ninguna `active` ni `frozen`. Retirar pasa las
+vigentes a `cancelled`, sin tocar los pagos ni `members.status`. Un pago nuevo lo reactiva
+desde cero.
+
 ## Servicios del entrenador
 
 La membresía del gym (`memberships`) es obligatoria para todos y es lo que alimenta

@@ -1,12 +1,12 @@
 import { differenceInDays, parseISO, startOfDay } from "date-fns";
 import type { MembershipWithPlan } from "@/lib/supabase/types/database";
 
-export type MembershipStatusKey = "none" | "active" | "expiring" | "expired" | "frozen";
+export type MembershipStatusKey = "none" | "active" | "expiring" | "expired" | "frozen" | "retired";
 
 export interface MembershipStatus {
   status: MembershipStatusKey;
   label: string;
-  variant: "default" | "success" | "warning" | "danger";
+  variant: "default" | "success" | "warning" | "danger" | "info";
   diffDays: number | null;
 }
 
@@ -24,7 +24,7 @@ export function getMembershipStatus(
     return { status: "none", label: "Sin membresía", variant: "default", diffDays: null };
   }
   if (membership.status === "frozen") {
-    return { status: "frozen", label: "Congelada", variant: "default", diffDays: null };
+    return { status: "frozen", label: "Congelada", variant: "info", diffDays: null };
   }
 
   const today = startOfDay(new Date());
@@ -35,7 +35,7 @@ export function getMembershipStatus(
 
   if (diffDays < 0) {
     if (isDayPass) return { status: "none", label: "Pasadía consumido", variant: "default", diffDays };
-    return { status: "expired", label: "Vencida", variant: "danger", diffDays };
+    return { status: "expired", label: `En mora hace ${Math.abs(diffDays)}d`, variant: "danger", diffDays };
   }
 
   if (diffDays <= 7) {
@@ -44,4 +44,46 @@ export function getMembershipStatus(
   }
 
   return { status: "active", label: "Activa", variant: "success", diffDays };
+}
+
+type MembershipPeriod = Pick<MembershipWithPlan, "end_date" | "status">;
+
+function latestByEndDate<T extends MembershipPeriod>(memberships: T[]): T | null {
+  return memberships.reduce<T | null>(
+    (latest, m) => (!latest || m.end_date > latest.end_date ? m : latest),
+    null
+  );
+}
+
+/** Membresía vigente para el sistema: activa (aunque esté vencida) o congelada. */
+export function findCurrentMembership<T extends MembershipPeriod>(
+  memberships?: T[] | null
+): T | null {
+  return latestByEndDate(
+    (memberships ?? []).filter((m) => m.status === "active" || m.status === "frozen")
+  );
+}
+
+/** La vigente o, si está retirado, la última que tuvo. */
+export function findLastMembership<T extends MembershipPeriod>(
+  memberships?: T[] | null
+): T | null {
+  return findCurrentMembership(memberships) ?? latestByEndDate(memberships ?? []);
+}
+
+/**
+ * Estado del miembro según todo su historial. "Retirado" no se guarda: es quien
+ * tuvo membresía y hoy no tiene ninguna activa ni congelada. Por eso registrar
+ * un pago nuevo lo reactiva sin ningún paso adicional.
+ */
+export function getMemberStatus(
+  memberships?: Parameters<typeof getMembershipStatus>[0][] | null
+): MembershipStatus {
+  const history = (memberships ?? []).filter((m): m is NonNullable<typeof m> => !!m);
+  const current = findCurrentMembership(history);
+
+  if (!current && history.length > 0) {
+    return { status: "retired", label: "Retirado", variant: "default", diffDays: null };
+  }
+  return getMembershipStatus(current);
 }

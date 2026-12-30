@@ -3,12 +3,22 @@
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
+  Membership,
   MembershipInsert,
   MembershipUpdate,
   MembershipPlan,
   MembershipWithPlan,
 } from "@/lib/supabase/types/database";
 import { addDays, format, differenceInDays } from "date-fns";
+
+export type ClosedMembership = Pick<Membership, "id" | "status">;
+
+/** Los ids viajan en la URL: en lotes para no exceder su largo máximo. */
+function chunk<T>(items: T[], size = 100): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) chunks.push(items.slice(i, i + size));
+  return chunks;
+}
 
 export function useMemberships() {
   const [memberships, setMemberships] = useState<MembershipWithPlan[]>([]);
@@ -87,14 +97,61 @@ export function useMemberships() {
     await fetchMemberships();
   };
 
-  const cancelMembership = async (id: string) => {
-    const { error } = await supabase
-      .from("memberships")
-      .update({ status: "cancelled" })
-      .eq("id", id);
+  /**
+   * Cierra todas las membresías vigentes de los miembros (la mora desaparece) y
+   * conserva el historial de pagos. `closed` es lo que restoreMemberships
+   * necesita para deshacer; `failed` cuenta las que no se pudieron cerrar.
+   */
+  const retireMembers = async (memberIds: string[]) => {
+    const closed: ClosedMembership[] = [];
+    let failed = 0;
 
-    if (error) throw error;
-    await fetchMemberships();
+    for (const ids of chunk(memberIds)) {
+      const { data: open, error: fetchError } = await supabase
+        .from("memberships")
+        .select("id, status")
+        .in("member_id", ids)
+        .in("status", ["active", "frozen"]);
+
+      if (fetchError) {
+        failed += ids.length;
+        continue;
+      }
+
+      for (const batch of chunk(open)) {
+        // RLS puede afectar 0 filas sin dar error: se cuenta lo que devolvió.
+        const { data: updated, error } = await supabase
+          .from("memberships")
+          .update({ status: "cancelled" })
+          .in("id", batch.map((m) => m.id))
+          .select("id");
+
+        const updatedIds = new Set((error ? [] : updated).map((m) => m.id));
+        closed.push(...batch.filter((m) => updatedIds.has(m.id)));
+        failed += batch.length - updatedIds.size;
+      }
+    }
+
+    return { closed, failed };
+  };
+
+  const restoreMemberships = async (closed: ClosedMembership[]) => {
+    for (const status of ["active", "frozen"] as const) {
+      const ids = closed.filter((m) => m.status === status).map((m) => m.id);
+      for (const batch of chunk(ids)) {
+        const { data, error } = await supabase
+          .from("memberships")
+          .update({ status })
+          .in("id", batch)
+          .eq("status", "cancelled")
+          .select("id");
+
+        if (error) throw error;
+        if (data.length !== batch.length) {
+          throw new Error("Algunas membresías no se pudieron restaurar.");
+        }
+      }
+    }
   };
 
   const freezeMembership = async (id: string) => {
@@ -144,7 +201,8 @@ export function useMemberships() {
     createMembership,
     updateMembership,
     deleteMembership,
-    cancelMembership,
+    retireMembers,
+    restoreMemberships,
     freezeMembership,
     unfreezeMembership,
   };

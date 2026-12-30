@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { findCurrentMembership } from "@/lib/utils/membershipStatus";
 import { Member, MemberInsert, MemberUpdate, MemberWithMembership } from "@/lib/supabase/types/database";
 
 export function useMembers() {
@@ -35,12 +36,10 @@ export function useMembers() {
 
     // Add current membership info
     const membersWithCurrentMembership = data.map((member) => {
-      const activeMembership = member.memberships?.find(
-        (m: { status: string }) => m.status === "active" || m.status === "frozen"
-      );
+      const activeMembership = findCurrentMembership(member.memberships);
       return {
         ...member,
-        current_membership: activeMembership || null,
+        current_membership: activeMembership,
       };
     });
 
@@ -124,13 +123,11 @@ export function useMember(id: string) {
       return;
     }
 
-    const activeMembership = data.memberships?.find(
-      (m: { status: string }) => m.status === "active" || m.status === "frozen"
-    );
+    const activeMembership = findCurrentMembership(data.memberships);
 
     setMember({
       ...data,
-      current_membership: activeMembership || null,
+      current_membership: activeMembership,
     });
     setLoading(false);
   }, [id, supabase]);
